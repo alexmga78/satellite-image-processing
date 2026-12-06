@@ -1,0 +1,6 @@
+Project:
+-write the code
+-pdf report (2 pages each teammate, merged together)
+
+Presentation:
+-ppt presentation (10 min theory, 5 min demo)
