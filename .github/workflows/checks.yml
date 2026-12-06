@@ -1,0 +1,53 @@
+name: checks
+
+# The two jobs, tests and commits, are the required checks for main
+# (docs/PLAN.md, sections 4 and 10). GitHub offers a check as required only
+# after it has run once: start it by hand under Actions > checks > Run workflow.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11" # the Python of the cluster image
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      # The runner's own Java serves Spark local mode in the tests and in make smoke.
+      - run: make setup
+      - run: make test
+      - run: make smoke
+
+  commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: No AI attribution and no tool accounts in the commits
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            range="origin/$BASE_REF..$HEAD_SHA"
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..$AFTER"
+          else
+            range="$AFTER"
+          fi
+          echo "checking $range"
+          sh .githooks/check-history "$range"

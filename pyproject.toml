@@ -1,0 +1,15 @@
+# Tool settings only. The code runs from the repository root and is not installed.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+filterwarnings = [
+    # noise from inside rasterio, not from our code
+    "ignore::PendingDeprecationWarning:rasterio.*",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["*.ipynb"]  # notebooks are for exploring; they are not linted

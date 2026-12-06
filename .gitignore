@@ -1,0 +1,41 @@
+# Secrets and per-person files. This repository is public.
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# Local outputs of make fixture, make smoke and Spark
+.fixture/
+.smoke/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Satellite data stays in the bucket. Run records and figures are committed.
+*.jp2
+*.tif
+*.tiff
+*.SAFE/
+*.zip
+
+# Personal agent settings. .claude/settings.json is shared and committed.
+.claude/settings.local.json
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

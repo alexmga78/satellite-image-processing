@@ -1,0 +1,5 @@
+#!/bin/sh
+# Drop AI attribution lines from the commit message.
+pattern='^co-authored-by:.*(claude|anthropic|copilot|cursor|codex|openai|gemini|aider|devin)|^claude-session:|generated with .*(claude|copilot|cursor|codex|gemini|aider)'
+grep -viE "$pattern" "$1" > "$1.clean" || true
+mv "$1.clean" "$1"

@@ -1,0 +1,4 @@
+# Tools for working on the code on your own machine. The cluster does not need them.
+pytest>=8
+ruff>=0.6
+jupyterlab>=4

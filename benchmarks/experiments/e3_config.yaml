@@ -1,0 +1,14 @@
+# E3 · Configuration: which settings matter most?   (docs/PLAN.md, section 7)
+#
+# 16 scenes on 3 workers. Window of 512, 1024, 2048 or 4096 px, crossed with
+# two layouts: 3 executors of 2 cores, or 6 executors of 1 core.
+# 8 combinations minus E1's baseline (2048 px, 3 x 2) = 7 configurations,
+# x 2 repeats = 14 new runs.
+
+- {tier: 16, window: 512, executors: 3, executor_cores: 2, repeats: 2}
+- {tier: 16, window: 1024, executors: 3, executor_cores: 2, repeats: 2}
+- {tier: 16, window: 4096, executors: 3, executor_cores: 2, repeats: 2}
+- {tier: 16, window: 512, executors: 6, executor_cores: 1, repeats: 2}
+- {tier: 16, window: 1024, executors: 6, executor_cores: 1, repeats: 2}
+- {tier: 16, window: 2048, executors: 6, executor_cores: 1, repeats: 2}
+- {tier: 16, window: 4096, executors: 6, executor_cores: 1, repeats: 2}

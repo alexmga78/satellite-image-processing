@@ -1,0 +1,10 @@
+# E1 · Nodes: does adding nodes cut the runtime?   (docs/PLAN.md, section 7)
+#
+# 16 scenes, 2048 px windows. 1, 2 or 3 executors of 2 cores: one executor
+# fills one worker, so the executor count is the number of active workers.
+# 3 configurations x 3 repeats = 9 runs.
+# The last line is the baseline that E2 and E3 reuse.
+
+- {tier: 16, window: 2048, executors: 1, executor_cores: 2, repeats: 3}
+- {tier: 16, window: 2048, executors: 2, executor_cores: 2, repeats: 3}
+- {tier: 16, window: 2048, executors: 3, executor_cores: 2, repeats: 3}

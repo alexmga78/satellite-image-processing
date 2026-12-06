@@ -1,0 +1,39 @@
+# Shared project settings (docs/PLAN.md, section 5). B owns this file.
+#
+# Nothing here is secret. Keys go in .env (see .env.example), which can also
+# override gcp.project_id and gcp.bucket for people who prefer not to publish them.
+# Read it with pipeline.common.config, or from a shell:
+#   python -m pipeline.common.config get cluster.num_workers
+
+gcp:
+  project_id: CHANGE_ME          # day 0: the trial project's ID
+  bucket: CHANGE_ME              # day 0: bucket name, without gs://
+  region: europe-west1           # bucket and cluster share one region
+  zone: europe-west1-b
+
+cluster:
+  name: sat-cluster
+  # Spark 3.5 and Python 3.11, with JupyterLab as an optional component.
+  # If this changes, change pyspark in requirements.txt to the same Spark version.
+  image_version: "2.3-debian12"
+  master_machine_type: e2-standard-2
+  worker_machine_type: e2-standard-2
+  num_workers: 3                 # 8 vCPUs with the master; 5 only if cpu_quota is 12 or more
+  cpu_quota: 8                   # day 0: the regional CPUS quota you read
+  boot_disk_gb: 50
+  max_idle: 30m                  # the cluster deletes itself after this much idle time
+  max_age: 10h                   # and at this age at the latest
+  vm_service_account: spark-vm   # the scripts add @<project_id>.iam.gserviceaccount.com
+
+data:
+  stac_url: https://stac.dataspace.copernicus.eu/v1
+  collection: sentinel-2-l2a
+  tiles: [35TMK]                 # A adds the three neighbours
+  date_start: "2026-04-01"
+  date_end: "2026-09-30"
+  max_cloud_cover: 20            # percent
+  scenes_per_tile: 16
+  tiers: [1, 4, 16, 64]
+  s3_endpoint: https://eodata.dataspace.copernicus.eu
+  s3_bucket: eodata
+  max_parallel_streams: 4        # Copernicus gives one account 4 connections

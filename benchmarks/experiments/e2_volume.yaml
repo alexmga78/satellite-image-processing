@@ -1,0 +1,9 @@
+# E2 · Data volume: does runtime grow in line with data?   (docs/PLAN.md, section 7)
+#
+# 3 executors of 2 cores, 2048 px windows; tiers of 1, 4 and 64 scenes.
+# The 16-scene point is E1's baseline and is not repeated here.
+# 3 configurations x 3 repeats = 9 new runs.
+
+- {tier: 1, window: 2048, executors: 3, executor_cores: 2, repeats: 3}
+- {tier: 4, window: 2048, executors: 3, executor_cores: 2, repeats: 3}
+- {tier: 64, window: 2048, executors: 3, executor_cores: 2, repeats: 3}

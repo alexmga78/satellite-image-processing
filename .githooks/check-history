@@ -1,0 +1,57 @@
+#!/bin/sh
+# Fail when a commit carries AI attribution or was made by a tool's account.
+#
+#   .githooks/check-history [<range>]    commits to check; default HEAD, the whole history
+#   .githooks/check-history --identity   check the identity the next commit would use
+#
+# The checks workflow runs it on every pull request, `make check-commits` runs
+# it locally, and the pre-commit hook uses --identity.
+set -eu
+
+# The same pattern as .githooks/commit-msg; tests/test_repo.py keeps the two equal.
+pattern='^co-authored-by:.*(claude|anthropic|copilot|cursor|codex|openai|gemini|aider|devin)|^claude-session:|generated with .*(claude|copilot|cursor|codex|gemini|aider)'
+
+# Authors and committers that are tools, not people. Merges made on github.com
+# are committed by "GitHub <noreply@github.com>", which is allowed.
+bots='\[bot\]|\(aider\)|noreply@anthropic\.com|cursoragent@cursor\.com|^(claude|copilot|cursor|codex|devin|gemini)[ <-]'
+
+if [ "${1:-}" = "--identity" ]; then
+  # useConfigOnly: an identity guessed from the machine's user and host name does not count.
+  author=$(git -c user.useConfigOnly=true var GIT_AUTHOR_IDENT 2>/dev/null | sed -E 's/ [0-9]+ [+-][0-9]{4}$//' || true)
+  committer=$(git -c user.useConfigOnly=true var GIT_COMMITTER_IDENT 2>/dev/null | sed -E 's/ [0-9]+ [+-][0-9]{4}$//' || true)
+  if [ -z "$author" ] || [ -z "$committer" ]; then
+    echo "git user.name and user.email are not set"
+    exit 1
+  fi
+  for identity in "$author" "$committer"; do
+    if printf '%s\n' "$identity" | grep -iqE "$bots"; then
+      echo "the git identity is a tool, not a person: $identity"
+      exit 1
+    fi
+  done
+  echo "$author"
+  exit 0
+fi
+
+range="${1:-HEAD}"
+commits=$(git rev-list "$range")
+status=0
+count=0
+for commit in $commits; do
+  count=$((count + 1))
+  subject=$(git log -1 --format='%h %s' "$commit")
+  if git log -1 --format=%B "$commit" | grep -iqE "$pattern"; then
+    echo "AI attribution in the message of: $subject"
+    status=1
+  fi
+  if git log -1 --format='%an <%ae>%n%cn <%ce>' "$commit" | grep -iqE "$bots"; then
+    echo "tool account as author or committer of: $subject"
+    git log -1 --format='  author    %an <%ae>%n  committer %cn <%ce>' "$commit"
+    status=1
+  fi
+done
+
+if [ "$status" -eq 0 ]; then
+  echo "commit check passed: $count commit(s), no AI attribution, no tool accounts"
+fi
+exit "$status"
