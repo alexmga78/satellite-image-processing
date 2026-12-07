@@ -250,3 +250,70 @@ def test_shell_and_python_read_env_files_alike(tmp_path):
     assert pairs == {"SAT_A": "plain", "SAT_B": "two words", "SAT_D": "a=b", "SAT_E": "kept"}
     for name in pairs:
         os.environ.pop(name, None)
+
+
+# --- the Java that Spark can start on ----------------------------------------------
+
+JAVA_VERSION_LINES = [
+    ('java version "1.8.0_392"', 8),
+    ('openjdk version "11.0.21" 2023-10-17', 11),
+    ('openjdk version "17.0.9" 2023-10-17 LTS', 17),
+    ('openjdk version "21.0.13.1" 2026-11-17', 21),
+    ('openjdk version "25" 2025-09-16', 25),
+]
+
+
+def _fake_java(folder: Path, version_line: str) -> Path:
+    """An executable that answers `java -version` the way a JDK does, on stderr."""
+    folder.mkdir(parents=True)
+    java = folder / "java"
+    java.write_text(f"#!/bin/sh\necho '{version_line}' >&2\n", encoding="utf-8")
+    java.chmod(0o755)
+    return java
+
+
+@needs_sh_and_git
+@pytest.mark.parametrize(("version_line", "major"), JAVA_VERSION_LINES)
+def test_shell_and_python_read_the_java_version_alike(tmp_path, monkeypatch, version_line, major):
+    """infra/_common.sh (make doctor) and tests/conftest.py (the Spark tests) share one rule."""
+    from tests import conftest
+
+    root = tmp_path / "root"
+    (root / "infra").mkdir(parents=True)
+    shutil.copy(ROOT / "infra" / "_common.sh", root / "infra" / "_common.sh")
+    (root / "infra" / "probe.sh").write_text(
+        '. "$(dirname "$0")/_common.sh"\n'
+        'printf "%s|%s|%s\\n" "$(spark_java)" "$(java_major "$(spark_java)")" "$SPARK_MAX_JAVA"\n',
+        encoding="utf-8",
+    )
+    on_path = _fake_java(tmp_path / "path", version_line)
+    in_home = _fake_java(tmp_path / "home" / "bin", 'openjdk version "17.0.9" 2023-10-17')
+
+    def probe() -> str:
+        result = subprocess.run(
+            [SH, str(root / "infra" / "probe.sh")],
+            env=dict(os.environ),
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout.strip()
+
+    # without JAVA_HOME, the java on PATH counts
+    monkeypatch.delenv("JAVA_HOME", raising=False)
+    monkeypatch.setenv("PATH", f"{on_path.parent}{os.pathsep}{os.environ['PATH']}")
+    assert conftest.spark_java() == str(on_path)
+    assert conftest.java_major(version_line + "\nOpenJDK Runtime Environment\n") == major
+    assert probe() == f"{on_path}|{major}|{conftest.SPARK_MAX_JAVA}"
+
+    # JAVA_HOME wins over PATH, as in Spark's launcher
+    monkeypatch.setenv("JAVA_HOME", str(in_home.parents[1]))
+    assert conftest.spark_java() == str(in_home)
+    assert probe() == f"{in_home}|17|{conftest.SPARK_MAX_JAVA}"
+
+
+def test_java_major_gives_none_without_a_version():
+    from tests import conftest
+
+    assert conftest.java_major("Unable to locate a Java Runtime.") is None

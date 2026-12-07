@@ -21,7 +21,7 @@ cp .env.example .env                        # then fill in what you were sent
 make doctor
 ```
 
-You need Python 3.11 or newer, `git` and `make`. Java (17 or 21) is needed only for `make smoke` and the Spark tests, and `gcloud` only for the bucket and the cluster. Python 3.11 is the safest choice, because the cluster runs it: `make setup PYTHON=python3.11`. On Windows, work in WSL or Git Bash.
+You need Python 3.11 or newer, `git` and `make`. Java 17 or 21 is needed only for `make smoke` and the Spark tests. Spark 3.5 cannot start on Java 23 or newer, so if that is your default, install JDK 17 and point `JAVA_HOME` at it; `make doctor` tells you. `gcloud` is needed only for the bucket and the cluster. Python 3.11 is the safest choice, because the cluster runs it: `make setup PYTHON=python3.11`. On Windows, work in WSL or Git Bash.
 
 ## Who owns what
 

@@ -29,10 +29,18 @@ if "$PY" -c 'import numpy, rasterio, yaml' >/dev/null 2>&1; then
 else
   bad "python packages are missing (run: make setup)"
 fi
-if has java; then
-  ok "java, for make smoke and the Spark tests"
-else
+java_bin=$(spark_java)
+if [ -z "$java_bin" ]; then
   note "java is not installed: make smoke and the Spark tests will be skipped"
+else
+  major=$(java_major "$java_bin")
+  if [ -z "$major" ]; then
+    note "java did not report a version (is a JDK installed?): make smoke and the Spark tests will be skipped"
+  elif [ "$major" -gt "$SPARK_MAX_JAVA" ]; then
+    note "java $major is too new for Spark 3.5: make smoke and the Spark tests will not run. Install JDK 17 or 21 and point JAVA_HOME at it"
+  else
+    ok "java $major, for make smoke and the Spark tests"
+  fi
 fi
 if has gcloud; then
   ok "gcloud"
