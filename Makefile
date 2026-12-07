@@ -59,7 +59,7 @@ smoke: fixture ## The whole pipeline on the fixture in Spark local mode; needs J
 	if [ $$code -ne 0 ]; then echo "smoke: FAILED"; exit $$code; fi; \
 	$(PY) -m pipeline.common.contracts run-record .smoke/results/smoke.json && echo "smoke: OK"
 
-doctor: ## Check tools, git identity, hooks and settings (cloud checks: B · sprint 1)
+doctor: ## Check tools, git identity, hooks, settings and the cloud login
 	@PY="$(PY)" sh infra/doctor.sh
 
 data-verify: ## Check that every manifest and every file it names is in the bucket

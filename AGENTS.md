@@ -9,7 +9,7 @@ Ask the person you work for which letter they are, and stay in that owner's file
 | Letter | Person | Role | Owns |
 | --- | --- | --- | --- |
 | A | George | Data | `pipeline/data/`, `notebooks/01_*`, `notebooks/04_*`, `DATASETS.md`, `tests/test_data.py` |
-| B | Alex | Platform | `infra/`, `pipeline/common/`, `config/`, `.github/`, `.githooks/`, `.claude/`, `tests/fixtures/`, `tests/conftest.py`, `tests/test_common.py`, `tests/test_fixture.py`, `tests/test_repo.py`, and the files in the repository root except `DATASETS.md` and `requirements.txt` |
+| B | Alex | Platform | `infra/`, `pipeline/common/`, `config/`, `.github/`, `.githooks/`, `.claude/`, `tests/fixtures/`, `tests/conftest.py`, `tests/test_common.py`, `tests/test_fixture.py`, `tests/test_infra.py`, `tests/test_repo.py`, and the files in the repository root except `DATASETS.md` and `requirements.txt` |
 | C | Andrei | Processing | `pipeline/ndvi/`, `notebooks/02_*`, `tests/test_ndvi.py` |
 | D | Alexa | Benchmarks | `benchmarks/`, `notebooks/03_*`, `tests/test_benchmarks.py` |
 
@@ -40,7 +40,7 @@ Everyone shares `requirements.txt` (add lines under your own heading), `report/`
 | `make setup` | Creates `.venv`, installs the packages, turns on the commit hooks |
 | `make test` | Unit tests on the synthetic fixture |
 | `make smoke` | The whole pipeline on the fixture in Spark local mode |
-| `make doctor` | Checks tools, git identity, hooks and settings |
+| `make doctor` | Checks tools, git identity, hooks, settings and the cloud login |
 | `make data-verify` | Checks that every manifest and every file it names is in the bucket |
 | `make cluster-status`, `make cluster-up`, `make cluster-down` | Lists, creates and deletes the cluster |
 | `make submit MANIFEST=… WINDOW=… EXECUTORS=… CORES=…` | Submits one run |

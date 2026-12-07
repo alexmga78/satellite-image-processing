@@ -41,7 +41,7 @@ Your tasks are your card in section 6 of the plan. Your acceptance tests are in 
 | `make setup` | Creates `.venv`, installs the packages, turns on the commit hooks | Python |
 | `make test` | Unit tests on the synthetic fixture | Nothing else |
 | `make smoke` | The whole pipeline on the fixture in Spark local mode | Java |
-| `make doctor` | Checks tools, git identity, hooks and settings | Nothing else |
+| `make doctor` | Checks tools, git identity, hooks and settings, then the cloud login, the bucket and the CPU quota | Nothing else; a cloud login for the cloud part |
 | `make data-verify` | Checks that every manifest and every file it names is in the bucket | Cloud login |
 | `make cluster-status` | Shows whether a cluster is running | Cloud login |
 | `make cluster-up`, `make cluster-down` | Creates and deletes the cluster | Cloud login |

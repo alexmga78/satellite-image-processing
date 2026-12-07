@@ -65,6 +65,45 @@ java_major() {
   "$1" -version 2>&1 | sed -n 's/.* version "\(1\.\)\{0,1\}\([0-9]*\).*/\2/p' | head -n 1
 }
 
+# need_gcloud            stop when gcloud is not installed
+# bucket_uri             print the bucket as gs://<bucket>, like storage.bucket_root()
+# cluster_table          print one row per cluster in our region, nothing when there is none
+# cluster_status         print that table, or "no cluster is running"
+# cluster_exists <name>  succeed when a cluster of that name is in our region
+# Every gcloud call names the project and the region itself, so a different
+# default project on someone's machine cannot send a command to the wrong place.
+need_gcloud() {
+  if ! command -v gcloud >/dev/null 2>&1; then
+    echo "gcloud is not installed: install the Google Cloud SDK, then run: gcloud auth login" >&2
+    exit 1
+  fi
+}
+bucket_uri() {
+  bucket=$(cfg_required gcp.bucket)
+  bucket=${bucket#gs://}
+  printf 'gs://%s\n' "${bucket%/}"
+}
+cluster_table() {
+  gcloud dataproc clusters list \
+    --project "$(cfg_required gcp.project_id)" --region "$(cfg gcp.region)" \
+    --format="table(clusterName:label=NAME,status.state:label=STATE,status.stateStartTime:label=SINCE,config.workerConfig.numInstances:label=WORKERS)"
+}
+cluster_status() {
+  table=$(cluster_table)
+  if [ -z "$table" ]; then
+    echo "no cluster is running"
+  else
+    printf '%s\n' "$table"
+  fi
+}
+cluster_exists() {
+  # "|| exit": inside an `if`, a failing gcloud would otherwise read as "no cluster".
+  found=$(gcloud dataproc clusters list \
+    --project "$(cfg_required gcp.project_id)" --region "$(cfg gcp.region)" \
+    --filter="clusterName=$1" --format="value(clusterName)") || exit 1
+  [ -n "$found" ]
+}
+
 # todo <owner and what>   stop with exit code 3, the code for "not built yet"
 todo() {
   echo "not implemented yet: $*" >&2
