@@ -4,4 +4,4 @@ One line per cluster session, added the same day. A running cluster costs about 
 
 | Date | Who | What for | Hours | Cluster deleted |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| 2026-12-07 | Alex | Sprint 1: first cluster; the check job on both executor layouts; JupyterLab | 0.3 | yes |

@@ -24,6 +24,16 @@ Scripts behind the cloud commands of the `Makefile`. Owner: B (Alex).
 SUBMIT_MAIN=infra/cluster_check.py make submit MANIFEST=gs://<bucket>/manifests/tier_01.json EXECUTORS=3 CORES=2
 ```
 
+## What the cluster is
+
+Measured on the first cluster, 7 December 2026:
+
+- Image `2.3-debian12` resolved to 2.3.39: Spark 3.5.3, Python 3.11, Java 11.
+- Each worker gives YARN 6,554 MB and 2 cores. The executors are sized from those numbers at every submit, by `spark_properties.py`.
+- The nodes have internal addresses only and no route to the internet. They reach the bucket and Google's APIs.
+- The boot disks are `pd-standard`, the default, at 50 GB each.
+- `make cluster-up` takes about 6 minutes, `make cluster-down` about 1.
+
 ## Conventions
 
 - Start every script with `. "$(dirname "$0")/_common.sh"`. It moves to the repository root and gives you `cfg`, `cfg_required`, `load_env` and the cluster helpers.

@@ -687,9 +687,15 @@ def test_cluster_check_fails_when_the_storage_root_refuses(spark, tmp_path, caps
 # --- node setup ----------------------------------------------------------------------
 
 FAKE_NODE_PYTHON = """#!/bin/sh
-# Stands in for the cluster's Python on a node: records what pip is asked to do.
+# Stands in for the cluster's Python on a node. It records every call. The first
+# import check exits with $IMAGE_HAS_PACKAGES (0 is yes), later ones pass.
 echo "$*" >>"$NODE_LOG"
 case "$*" in
+  *"-c import "*)
+    if [ ! -f "$NODE_LOG.checked" ]; then
+      touch "$NODE_LOG.checked"
+      exit "${IMAGE_HAS_PACKAGES:-1}"
+    fi ;;
   "-m pip list"*) printf 'numpy==1.26.4\\npandas==2.1.4\\nrequests==2.31.0\\n' ;;
   "-m pip install"*)
     for arg in "$@"; do previous=${current:-}; current=$arg
@@ -698,6 +704,8 @@ case "$*" in
     exit "${PIP_EXIT:-0}" ;;
 esac
 """
+JOB_IMPORT = "-W ignore -c import rasterio, numpy, google.cloud.storage"
+MASTER_IMPORT = JOB_IMPORT + ", matplotlib, folium, pandas"
 
 
 def _node_setup(
@@ -706,7 +714,7 @@ def _node_setup(
     python = tmp_path / "node-python"
     python.write_text(FAKE_NODE_PYTHON, encoding="utf-8")
     python.chmod(0o755)
-    log = tmp_path / f"{role}.log"
+    log = tmp_path / f"{role}-{len(list(tmp_path.glob('*.log')))}.log"
     result = subprocess.run(
         [BASH, str(ROOT / "infra" / "init" / "install_deps.sh")],
         env={**os.environ, "PYTHON": str(python), "ROLE": role, "NODE_LOG": str(log), **extra},
@@ -718,17 +726,30 @@ def _node_setup(
 
 
 @needs_bash
-def test_node_setup_installs_the_job_packages_everywhere_and_the_notebook_ones_on_the_master(
-    tmp_path,
-):
+def test_node_setup_only_checks_when_the_image_has_the_packages(tmp_path):
+    """The nodes have no internet, so on an image that ships the packages pip must not run."""
+    result, calls = _node_setup(tmp_path, "Worker", IMAGE_HAS_PACKAGES="0")
+    assert result.returncode == 0, result.stderr
+    assert calls == [JOB_IMPORT]
+    assert "Worker node ready, the image has: rasterio numpy google-cloud-storage" in result.stdout
+
+    result, calls = _node_setup(tmp_path, "Master", IMAGE_HAS_PACKAGES="0")
+    assert result.returncode == 0, result.stderr
+    assert calls == [MASTER_IMPORT]
+
+
+@needs_bash
+def test_node_setup_installs_what_an_image_lacks(tmp_path):
     result, calls = _node_setup(tmp_path, "Worker")
     assert result.returncode == 0, result.stderr
     (install,) = [call for call in calls if call.startswith("-m pip install")]
     assert install.split()[-3:] == ["rasterio", "numpy", "google-cloud-storage"]
-    assert calls[-1] == "-c import rasterio, numpy, google.cloud.storage"
+    # it checks before and after the install
+    assert [call for call in calls if "-c import" in call] == [JOB_IMPORT, JOB_IMPORT]
+    assert calls[-1] == JOB_IMPORT
     # what the image already has keeps its version; packages we do not name are left out
-    constraints = (tmp_path / "Worker.log.constraints").read_text(encoding="utf-8").split()
-    assert constraints == ["numpy==1.26.4", "pandas==2.1.4"]
+    (constraints,) = tmp_path.glob("Worker-*.log.constraints")
+    assert constraints.read_text(encoding="utf-8").split() == ["numpy==1.26.4", "pandas==2.1.4"]
 
     result, calls = _node_setup(tmp_path, "Master")
     assert result.returncode == 0, result.stderr
@@ -736,16 +757,15 @@ def test_node_setup_installs_the_job_packages_everywhere_and_the_notebook_ones_o
     assert install.split()[-6:] == [
         "rasterio", "numpy", "google-cloud-storage", "matplotlib", "folium", "pandas",
     ]  # fmt: skip
-    assert (
-        calls[-1] == "-c import rasterio, numpy, google.cloud.storage, matplotlib, folium, pandas"
-    )
+    assert calls[-1] == MASTER_IMPORT
 
 
 @needs_bash
 def test_node_setup_fails_the_node_when_pip_fails(tmp_path):
     result, calls = _node_setup(tmp_path, "Worker", PIP_EXIT="1")
     assert result.returncode != 0
-    assert not [call for call in calls if call.startswith("-c import")]
+    assert "no internet access" in result.stderr
+    assert [call for call in calls if "-c import" in call] == [JOB_IMPORT]
 
 
 @needs_bash

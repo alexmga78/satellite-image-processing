@@ -6,7 +6,7 @@ The plan, with every decision, contract and task, is [docs/PLAN.md](docs/PLAN.md
 
 ## Status
 
-This is the scaffold: the layout, the contracts, a synthetic test dataset, the tests and the commands are in place. The modules themselves are stubs that name who builds them. `make test` passes, and its `xfailed` lines are the list of what is left.
+The layout, the contracts, a synthetic test dataset, the tests and the commands are in place. The cluster commands and `make doctor` are built and have run against the real project. The data, processing and benchmark modules are still stubs that name who builds them. `make test` passes, and its `xfailed` lines are the list of what is left.
 
 ## Quick start
 
@@ -50,6 +50,32 @@ Your tasks are your card in section 6 of the plan. Your acceptance tests are in 
 | `make check-commits` | Fails on AI attribution or tool accounts in the history | Nothing else |
 
 `make help` lists them all. A command whose part is not built yet prints `not implemented yet:` with the owner's letter, and fails.
+
+## The cluster
+
+There is one cluster at a time, and it costs about $0.40 an hour while it runs. `<bucket>` is `gcp.bucket` in `config/project.yaml`.
+
+```sh
+make cluster-status      # "no cluster is running", or the cluster and since when
+make cluster-up          # takes about 6 minutes and prints the JupyterLab link
+make submit MANIFEST=gs://<bucket>/manifests/tier_01.json    # one run; prints where its run record is
+make cluster-down        # deletes the cluster and prints the line for docs/COSTS.md
+```
+
+- A forgotten cluster deletes itself after 30 minutes without a job, and at an age of 10 hours at the latest.
+- The nodes have internal addresses only. They reach our bucket and Google's APIs, but not the internet: `pip install` and `git clone` do not work on them. The image already has rasterio, numpy, pandas, matplotlib and folium.
+- `make submit` sizes the executors from the live cluster. Three executors of 2 cores fill the three workers, and six executors of 1 core get half the memory each.
+- To check a cluster without the job: `SUBMIT_MAIN=infra/cluster_check.py make submit MANIFEST=gs://<bucket>/manifests/tier_01.json`.
+
+### What a quota error looks like
+
+The project may run 12 vCPUs at once, and the cluster uses 8. `make cluster-up` refuses a cluster that would not fit, before it asks Google:
+
+```text
+the cluster would need 14 vCPUs and the quota is 12 (cluster.cpu_quota): lower cluster.num_workers
+```
+
+If Google refuses instead, because something else already holds the quota, its error names the quota that ran out: `Insufficient '<quota>' quota. Requested <n>, available <m>.` In both cases do not ask for more quota. Run `make cluster-status`, and free what is running with `make cluster-down`.
 
 ## Credentials
 
