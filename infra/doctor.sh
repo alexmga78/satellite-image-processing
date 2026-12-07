@@ -88,11 +88,15 @@ note "not checked yet (B · sprint 1): cloud login, bucket, CPU quota, Copernicu
 #       gcloud auth activate-service-account --key-file "$GOOGLE_APPLICATION_CREDENTIALS"
 #   - the bucket answers:
 #       gcloud storage ls "gs://$(cfg_required gcp.bucket)"
-#   - the regional CPU quota covers the cluster, (cluster.num_workers + 1) x 2 vCPUs:
+#   - the CPU quota covers the cluster, (cluster.num_workers + 1) x 2 vCPUs. The
+#     limit that binds is the project-wide CPUS_ALL_REGIONS; the regional CPUS and
+#     E2_CPUS lines are higher:
+#       gcloud compute project-info describe --flatten=quotas \
+#         --format="value(quotas.metric,quotas.limit,quotas.usage)"
 #       gcloud compute regions describe "$(cfg gcp.region)" --flatten=quotas \
 #         --format="value(quotas.metric,quotas.limit,quotas.usage)"
-#   - Python can write and read the bucket (this is the first real test of the
-#     gs:// branch of pipeline/common/storage.py):
+#   - Python can write and read the bucket (done once by hand on day 0, when it
+#     passed; doctor repeats it for every machine):
 #       storage.write_json, then storage.read_json, on gs://<bucket>/results/_doctor.json
 #   - only when CDSE_S3_ACCESS_KEY is set (A): the catalogue at data.stac_url
 #     answers, and the S3 endpoint lists one prefix of the data.s3_bucket bucket

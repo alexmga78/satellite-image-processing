@@ -6,8 +6,8 @@
 #   python -m pipeline.common.config get cluster.num_workers
 
 gcp:
-  project_id: CHANGE_ME          # day 0: the trial project's ID
-  bucket: CHANGE_ME              # day 0: bucket name, without gs://
+  project_id: project-6b83e4a0-d325-49d5-9ca   # the trial project's ID
+  bucket: ibd-sentinel2-ndvi     # bucket name, without gs://
   region: europe-west1           # bucket and cluster share one region
   zone: europe-west1-b
 
@@ -18,8 +18,10 @@ cluster:
   image_version: "2.3-debian12"
   master_machine_type: e2-standard-2
   worker_machine_type: e2-standard-2
-  num_workers: 3                 # 8 vCPUs with the master; 5 only if cpu_quota is 12 or more
-  cpu_quota: 8                   # day 0: the regional CPUS quota you read
+  num_workers: 3                 # 8 vCPUs with the master; 5 would use the whole quota of 12
+  # Read on 7 Dec 2026. The limit that binds is the project-wide CPUS_ALL_REGIONS;
+  # europe-west1 alone would allow more (CPUS 200, E2_CPUS 24).
+  cpu_quota: 12
   boot_disk_gb: 50
   max_idle: 30m                  # the cluster deletes itself after this much idle time
   max_age: 10h                   # and at this age at the latest
