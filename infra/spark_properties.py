@@ -8,9 +8,11 @@ prints to `gcloud dataproc jobs submit pyspark --properties`:
         --git-commit 0123abc --region europe-west1
 
 Executor memory. YARN gives every worker a fixed amount of memory for
-containers, and one worker also holds Spark's small application master. The
-executors that fit on a worker by their cores share what is left equally. On
-our 2-vCPU workers one 2-core executor therefore fills a worker and two 1-core
+containers. Room for Spark's small application master is kept free on every
+worker, so the sizing holds wherever YARN places it. (On image 2.3 it runs
+inside the driver and takes no container, so that room stays unused.) The
+executors that fit on a worker by their cores share the rest equally. On our
+2-vCPU workers one 2-core executor therefore fills a worker and two 1-core
 executors share one, so 6 executors of 1 core get half the memory each of 3
 executors of 2 cores. An executor's share is split in two: the JVM heap
 (spark.executor.memory, 1 GB per core) and the rest
