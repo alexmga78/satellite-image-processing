@@ -1,6 +1,6 @@
 # Satellite Imagery Big Data Project — Team Plan
 
-Last updated 6 December 2026 · Alex
+Last updated 7 December 2026 · Alex
 
 Four people each own one pipeline module and work in two day-long sprints on one shared Google Cloud trial project. Frozen contracts between the modules replace meetings, and the planned cloud use costs about $10 of the $300 trial credit.
 
@@ -51,20 +51,20 @@ Day 0 is done when a teammate can clone the repo and see `make test` pass withou
 **Accounts and access**
 
 - [ ] Open the Google Cloud free trial on a personal Google account. The presentation is at most 80 days away, by 24 February 2027, so the trial's 90 days cover it.
-- [ ] Create the project, enable the Dataproc, Compute Engine and Cloud Storage APIs, and fix the region to `europe-west1`.
+- [x] Create the project, enable the Dataproc, Compute Engine and Cloud Storage APIs, and fix the region to `europe-west1`.
 - [ ] Read the regional CPU quota. Keep 3 workers at 8 vCPUs; use 5 workers if the quota is 12 or more. Write the number into `config/project.yaml`.
-- [ ] Create the bucket with the layout of section 5.
-- [ ] Create the `spark-vm` service account with the Dataproc Worker role (roles/dataproc.worker); cluster VMs run as it.
+- [x] Create the bucket with the layout of section 5.
+- [x] Create the `spark-vm` service account with the Dataproc Worker role (roles/dataproc.worker); cluster VMs run as it.
 - [ ] Add the three teammates to the project (Editor and Service Account User) and to the GitHub repo (collaborator).
 - [ ] Only if someone runs agents in the cloud: create the `agent-runner` service account of section 9 and one key for it.
-- [ ] Set budget alerts at $25 and $50. They only inform; a trial cannot charge.
+- [x] Set budget alerts at $25 and $50. They only inform; a trial cannot charge.
 
 **Repo**
 
 - [x] Plan commit: this plan as `docs/PLAN.md`.
 - [x] Scaffold commit: the layout of section 5 with stub modules, `config/project.yaml`, the `Makefile`, the fixture generator and one passing test per module.
 - [x] The same commit adds `CLAUDE.md`, `AGENTS.md`, `.claude/settings.json`, the commit hook and the checks workflow of section 10.
-- [ ] Make `main` from the `plan` branch, then protect it: pull requests only, with the checks `tests` and `commits` required, and no approval required.
+- [x] Make `main` from the `plan` branch, then protect it: pull requests only, with the checks `tests` and `commits` required, and no approval required.
 - [ ] Put the Moodle brief and essay guidelines in `docs/course/`.
 
 **Hand-out**
