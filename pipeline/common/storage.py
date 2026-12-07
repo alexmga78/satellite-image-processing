@@ -11,8 +11,8 @@ with and without the cloud.
     ├── results/<run_id>.json   one run record per run
     └── code/                   job files uploaded by make submit
 
-Local paths work today. The gs:// branch uses google-cloud-storage and has not
-run against a real bucket yet: B checks it on day 0 (see infra/doctor.sh).
+Local paths and gs:// URIs both work. The gs:// branch uses google-cloud-storage;
+on day 0 it wrote, read and checked an object in the real bucket.
 Besides contracts.py, this module needs only the standard library until a
 gs:// path is used, so the Spark job can import it on the cluster.
 """

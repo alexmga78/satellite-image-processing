@@ -57,7 +57,7 @@ Nothing secret is in this repository, and nothing secret may enter it: it is pub
 
 - `config/project.yaml` holds the shared settings that are not secret.
 - `.env.example` lists the names of the per-person values and keys. Copy it to `.env`, which is git-ignored, and fill it in.
-- Alex sends the project ID and bucket name after day 0. George creates the Copernicus S3 keys. Keys travel privately, never through the repository.
+- The project ID and the bucket name are in `config/project.yaml`, so leave `GCP_PROJECT_ID` and `GCS_BUCKET` empty in your `.env`. George creates the Copernicus S3 keys. Keys travel privately, never through the repository.
 - On your own computer you log in to Google Cloud once with `gcloud auth login` and `gcloud auth application-default login`. No key file is needed.
 
 ## Git rules
