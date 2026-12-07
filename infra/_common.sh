@@ -48,6 +48,23 @@ load_env() {
   done <"$ROOT/.env"
 }
 
+# spark_java          print the java that Spark's launcher starts: JAVA_HOME's when that
+#                     is set, else the one on PATH; print nothing when there is none
+# java_major <java>   print its major version: 8 for "1.8.0_392", 21 for "21.0.2"
+# Spark 3.5 runs on Java 8, 11 and 17, and in practice up to SPARK_MAX_JAVA. From
+# Java 23 on it cannot start. tests/conftest.py has the same rules for the tests.
+SPARK_MAX_JAVA=22
+spark_java() {
+  if [ -n "${JAVA_HOME:-}" ]; then
+    if [ -x "$JAVA_HOME/bin/java" ]; then printf '%s\n' "$JAVA_HOME/bin/java"; fi
+  elif command -v java >/dev/null 2>&1; then
+    command -v java
+  fi
+}
+java_major() {
+  "$1" -version 2>&1 | sed -n 's/.* version "\(1\.\)\{0,1\}\([0-9]*\).*/\2/p' | head -n 1
+}
+
 # todo <owner and what>   stop with exit code 3, the code for "not built yet"
 todo() {
   echo "not implemented yet: $*" >&2

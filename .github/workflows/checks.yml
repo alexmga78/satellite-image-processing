@@ -23,9 +23,16 @@ jobs:
           python-version: "3.11" # the Python of the cluster image
           cache: pip
           cache-dependency-path: requirements*.txt
-      # The runner's own Java serves Spark local mode in the tests and in make smoke.
+      # Spark 3.5 runs on Java 8, 11 and 17. The runner's default Java is newer,
+      # and Spark cannot start on it ("getSubject is not supported").
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
       - run: make setup
       - run: make test
+        env:
+          REQUIRE_SPARK: "1" # here a Spark test that cannot run fails instead of being skipped
       - run: make smoke
 
   commits:
