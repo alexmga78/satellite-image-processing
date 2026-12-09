@@ -111,7 +111,6 @@ def test_window_grid_refuses_a_window_that_is_not_positive_and_even(window):
 # --- one window, on the fixture --------------------------------------------------
 
 
-@TODO_C
 @pytest.mark.parametrize("window", [128, 100, 256])
 def test_process_window_adds_up_to_the_closed_form(manifest, tmp_path, window):
     entry, expected = manifest[0], fx.expected_stats(fx.SCENES[0])
@@ -140,7 +139,6 @@ def test_process_window_adds_up_to_the_closed_form(manifest, tmp_path, window):
     assert len(list(tmp_path.glob("*.tif"))) == len(grid)
 
 
-@TODO_C
 def test_ndvi_tile_is_a_georeferenced_float_raster(manifest, tmp_path):
     import rasterio
 
@@ -159,6 +157,38 @@ def test_ndvi_tile_is_a_georeferenced_float_raster(manifest, tmp_path):
         values = written.read(1)
     assert np.isnan(values[:32, 64:]).all()  # the cloud block is masked
     assert values[100, 10] == pytest.approx(1 / 11, rel=1e-5)  # bare soil
+
+
+def test_process_window_without_a_valid_pixel_has_no_min_or_max(manifest, tmp_path):
+    # rows 240 to 255 of the fixture are no data
+    row = process.process_window(manifest[0], (0, 240, 16, 16), tmp_path.as_posix())
+    assert (row["n_pixels"], row["n_valid"], row["ndvi_sum"]) == (256, 0, 0.0)
+    assert row["ndvi_min"] is None and row["ndvi_max"] is None
+
+
+def test_process_window_uploads_the_tile_when_the_output_is_a_bucket(manifest, monkeypatch):
+    from rasterio.io import MemoryFile
+
+    uploads = {}
+
+    class FakeBlob:  # stands in for the bucket client and keeps what it was given
+        def __init__(self, uri):
+            self.uri = uri
+
+        def upload_from_string(self, data, content_type):
+            uploads[self.uri] = (data, content_type)
+
+    monkeypatch.setattr(storage, "_blob", FakeBlob)
+    entry = manifest[0]
+    process.process_window(entry, (0, 0, 128, 128), "gs://bucket/outputs/r1/ndvi")
+
+    uri = f"gs://bucket/outputs/r1/ndvi/{entry['scene_id']}_0_0.tif"
+    assert list(uploads) == [uri]
+    data, content_type = uploads[uri]
+    assert content_type == "image/tiff"
+    with MemoryFile(data) as memory, memory.open() as tile:
+        assert (tile.width, tile.height, tile.dtypes[0]) == (128, 128, "float32")
+        assert tile.read(1)[10, 10] == pytest.approx(0.8)  # vegetation
 
 
 # --- the aggregation and the whole job, in Spark local mode ----------------------
