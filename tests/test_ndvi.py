@@ -49,7 +49,6 @@ def test_constants_match_the_plan():
 # --- pure functions ------------------------------------------------------------
 
 
-@TODO_C
 def test_to_reflectance_applies_the_offset_and_drops_no_data():
     dn = np.array([[1500, 5500], [0, 1000]], dtype=np.uint16)
     reflectance = process.to_reflectance(dn, boa_offset=-1000)
@@ -62,7 +61,6 @@ def test_to_reflectance_applies_the_offset_and_drops_no_data():
     assert process.to_reflectance(dn, boa_offset=0)[0, 0] == pytest.approx(0.15)
 
 
-@TODO_C
 def test_cloud_mask_drops_the_six_classes():
     scl = np.arange(12, dtype=np.uint8).reshape(3, 4)
     mask = process.cloud_mask(scl)
@@ -71,7 +69,6 @@ def test_cloud_mask_drops_the_six_classes():
     assert sorted(scl[process.cloud_mask(scl, classes=(4,))].tolist()) == [4]
 
 
-@TODO_C
 def test_ndvi_formula_and_zero_denominator():
     red = np.array([0.05, 0.25, 0.0, np.nan], dtype=np.float32)
     nir = np.array([0.45, 0.30, 0.0, 0.5], dtype=np.float32)
@@ -83,7 +80,6 @@ def test_ndvi_formula_and_zero_denominator():
     assert math.isnan(result[2]) and math.isnan(result[3])
 
 
-@TODO_C
 @pytest.mark.parametrize(("window", "tasks"), [(4096, 9), (2048, 36), (1024, 121), (512, 484)])
 def test_window_grid_gives_the_task_counts_of_the_plan(window, tasks):
     grid = process.window_grid(10980, 10980, window)
@@ -96,7 +92,6 @@ def test_window_grid_gives_the_task_counts_of_the_plan(window, tasks):
         assert col_off + width <= 10980 and row_off + height <= 10980
 
 
-@TODO_C
 def test_window_grid_covers_a_raster_that_is_not_a_multiple():
     grid = process.window_grid(256, 200, 100)
     covered = np.zeros((200, 256), dtype=np.uint8)
@@ -104,6 +99,13 @@ def test_window_grid_covers_a_raster_that_is_not_a_multiple():
         covered[row_off : row_off + height, col_off : col_off + width] += 1
     assert len(grid) == 6
     assert (covered == 1).all()
+
+
+@pytest.mark.parametrize("window", [0, -2, 99])
+def test_window_grid_refuses_a_window_that_is_not_positive_and_even(window):
+    # An odd window would put the 20 m classification layer half a pixel off.
+    with pytest.raises(ValueError, match="positive even"):
+        process.window_grid(256, 256, window)
 
 
 # --- one window, on the fixture --------------------------------------------------

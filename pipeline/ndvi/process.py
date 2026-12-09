@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import numpy as np
+
 # Scene classification classes that are masked: no data, saturated or defective,
 # cloud shadow, cloud medium probability, cloud high probability, thin cirrus.
 MASKED_SCL_CLASSES = (0, 1, 3, 8, 9, 10)
@@ -58,17 +60,28 @@ def to_reflectance(dn, boa_offset: float, quantification: float = QUANTIFICATION
     manifest entry and is never hard-coded. Convert to float before adding it:
     the bands are unsigned integers and the offset is negative.
     """
-    raise NotImplementedError("C · sprint 1: pipeline.ndvi.process.to_reflectance")
+    dn = np.asarray(dn)
+    # In uint16, 500 - 1000 would wrap around to 65,036 instead of giving -500.
+    reflectance = (dn.astype(np.float32) + np.float32(boa_offset)) / np.float32(quantification)
+    reflectance[dn == NODATA_DN] = np.nan
+    return reflectance
 
 
 def cloud_mask(scl, classes: Sequence[int] = MASKED_SCL_CLASSES):
     """Boolean array, True where the scene classification says to drop the pixel."""
-    raise NotImplementedError("C · sprint 1: pipeline.ndvi.process.cloud_mask")
+    return np.isin(scl, classes)
 
 
 def ndvi(red, nir):
     """(nir - red) / (nir + red) as float32; NaN where the sum is 0 or an input is NaN."""
-    raise NotImplementedError("C · sprint 1: pipeline.ndvi.process.ndvi")
+    red = np.asarray(red, dtype=np.float32)
+    nir = np.asarray(nir, dtype=np.float32)
+    total = nir + red
+    # A zero sum gives 0/0 or x/0; NaN marks them both, so the warnings add nothing.
+    with np.errstate(divide="ignore", invalid="ignore"):
+        result = (nir - red) / total
+    result[total == 0] = np.nan
+    return result
 
 
 def window_grid(width: int, height: int, window: int) -> list[Window]:
@@ -79,7 +92,15 @@ def window_grid(width: int, height: int, window: int) -> list[Window]:
     2048, 121 at 1024 and 484 at 512. The window size must be even, so that the
     20 m classification layer lines up with the 10 m bands.
     """
-    raise NotImplementedError("C · sprint 1: pipeline.ndvi.process.window_grid")
+    if window <= 0 or window % 2:
+        raise ValueError(f"the window must be a positive even number of pixels, got {window}")
+    if width <= 0 or height <= 0:
+        raise ValueError(f"the raster must have a positive size, got {width} x {height}")
+    return [
+        (col_off, row_off, min(window, width - col_off), min(window, height - row_off))
+        for row_off in range(0, height, window)
+        for col_off in range(0, width, window)
+    ]
 
 
 def process_window(entry: dict, window: Window, out_prefix: str) -> dict:
