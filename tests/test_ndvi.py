@@ -203,7 +203,6 @@ def _stats_row(tile: str, datetime: str, n_valid: int, ndvi_sum: float) -> dict:
     }  # fmt: skip
 
 
-@TODO_C
 def test_time_series_weights_by_valid_pixels(spark):
     stats = spark.createDataFrame(
         [
@@ -223,6 +222,32 @@ def test_time_series_weights_by_valid_pixels(spark):
     assert (may["n_pixels"], may["n_valid"]) == (20000, 10000)
     assert may["ndvi_mean"] == pytest.approx(0.74)  # 7400 / 10000, not the mean of 0.8 and 0.2
     assert may["valid_fraction"] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("ansi", ["false", "true"])
+def test_time_series_counts_scenes_and_has_no_mean_for_a_cloudy_date(spark, ansi):
+    # a scene under clouds from edge to edge: none of its windows has a valid pixel
+    cloudy = _stats_row("35TMK", "2026-06-04T09:20:31Z", 0, 0.0)
+    cloudy.update(ndvi_min=None, ndvi_max=None)  # as process_window leaves them
+    stats = spark.createDataFrame(
+        [
+            cloudy,
+            {**cloudy, "row_off": 100},  # a second window of the same scene
+            _stats_row("35TLK", "2026-06-04T09:20:35Z", 6000, 3000.0),
+            _stats_row("35TLK", "2026-06-04T09:20:47Z", 2000, 1800.0),  # another scene, same date
+        ]
+    )
+    # In ANSI mode, the default from Spark 4 on, 0 / 0 is an error instead of a null.
+    spark.conf.set("spark.sql.ansi.enabled", ansi)
+    try:
+        rows = {row["tile"]: row.asDict() for row in aggregate.time_series(stats).collect()}
+    finally:
+        spark.conf.unset("spark.sql.ansi.enabled")
+    assert rows["35TMK"]["n_scenes"] == 1  # scenes are counted, not windows
+    assert rows["35TMK"]["ndvi_mean"] is None
+    assert rows["35TMK"]["valid_fraction"] == 0.0
+    assert rows["35TLK"]["n_scenes"] == 2
+    assert rows["35TLK"]["ndvi_mean"] == pytest.approx(0.6)  # 4800 / 8000
 
 
 @TODO_C
