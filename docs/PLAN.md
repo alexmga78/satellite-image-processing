@@ -153,13 +153,13 @@ Everyone also writes their essay (1.5–2 pages, 3–5 papers), reads one other 
 
 **Sprint 1: build.** Needs day 0 and a Copernicus account.
 
-- [ ] Register at the Copernicus Data Space, generate S3 keys, and keep them in a git-ignored `.env`.
-- [ ] `search.py`: query the `sentinel-2-l2a` collection for tile 35TMK and three neighbours, 1 April to 30 September 2026, at most 20% cloud. Keep the 16 clearest scenes per tile and write the four nested manifests.
-- [ ] `ingest.py`: copy B04, B08, SCL and the metadata file of all 64 scenes into `raw/`, with at most 4 parallel streams, streaming straight to the bucket and skipping files already there.
-- [ ] Record each scene's `BOA_ADD_OFFSET` in the manifest.
-- [ ] `DATASETS.md`: the exact query, one working link per scene, and the size of each tier.
-- [ ] Notebook 01: scene footprints on a map, one quicklook, and a cloud-cover chart.
-- [ ] Experiment E4: time the 4-scene tier with 1, 2, 4 and 8 streams, twice each.
+- [x] Register at the Copernicus Data Space, generate S3 keys, and keep them in a git-ignored `.env`.
+- [x] `search.py`: query the `sentinel-2-l2a` collection for tile 35TMK and three neighbours, 1 April to 30 September 2026, at most 20% cloud. Keep the 16 clearest scenes per tile and write the four nested manifests.
+- [x] `ingest.py`: copy B04, B08, SCL and the metadata file of all 64 scenes into `raw/`, with at most 4 parallel streams, streaming straight to the bucket and skipping files already there.
+- [x] Record each scene's `BOA_ADD_OFFSET` in the manifest.
+- [x] `DATASETS.md`: the exact query, one working link per scene, and the size of each tier.
+- [x] Notebook 01: scene footprints on a map, one quicklook, and a cloud-cover chart.
+- [x] Experiment E4: time the 4-scene tier with 1, 2, 4 and 8 streams, twice each.
 
 Done when `make data-verify` passes for all four tiers.
 
@@ -219,10 +219,9 @@ Done when the demo fits in 5 minutes twice in a row.
 
 **Sprint 1: build.** Needs day 0 only; it uses sample records and no cluster.
 
-- [ ] `run_experiments.py`: reads an experiment file, submits each run with `make submit`, waits, and checks the run record. It skips runs that already have a record, and `--dry-run` lists the plan.
-- [ ] Experiment files for E1, E2 and E3 (section 7).
-- [ ] Notebook 03: speedup, efficiency, throughput and cost, built on sample records from a small generator script.
-- [ ] Essay, since this sprint has time to spare.
+- [x] `run_experiments.py`: reads an experiment file, submits each run with `make submit`, waits, and checks the run record. It skips runs that already have a record, and `--dry-run` lists the plan.
+- [x] Experiment files for E1, E2 and E3 (section 7).
+- [x] Notebook 03: speedup, efficiency, throughput and cost, built on sample records from a small generator script.
 
 Done when the dry run lists the planned runs and notebook 03 renders from the sample records.
 
@@ -231,6 +230,7 @@ Done when the dry run lists the planned runs and notebook 03 renders from the sa
 - [ ] Gate run: the 1-scene tier end to end through the harness.
 - [ ] Run E1, E2 and E3, and commit the run records to `benchmarks/results/`.
 - [ ] Rerun notebook 03 on the real records, export the figures, and capture the Spark UI (task spread, shuffle).
+- [ ] Essay.
 - [ ] Abstract, Conclusions, the results figure for B, slides 7–9.
 
 Done when every planned run has a record with `status: ok`, the figures are in `report/figures/`, and the cluster is deleted.
