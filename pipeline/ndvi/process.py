@@ -4,15 +4,13 @@ Plan: docs/PLAN.md, section 6 (card C) and section 14 (processing steps).
 
 Two layers
     to_reflectance, cloud_mask, ndvi, window_grid    pure functions on numbers and arrays
+    tile_uri                                         where the tile of a window goes
     process_window                                   reads one window, writes one tile,
                                                      returns one statistics row
 
 process_window is the function Spark runs on the executors, once per
 (scene, window) task, so it must be importable there and must not need the
 project settings. rasterio opens local paths and gs:// URIs alike.
-
-tests/test_ndvi.py holds the acceptance tests: make them pass, then delete
-their xfail marks.
 """
 
 from __future__ import annotations
@@ -94,14 +92,21 @@ def cloud_mask(scl, classes: Sequence[int] = MASKED_SCL_CLASSES):
 
 
 def ndvi(red, nir):
-    """(nir - red) / (nir + red) as float32; NaN where the sum is 0 or an input is NaN."""
+    """(nir - red) / (nir + red) as float32; NaN unless both reflectances are above 0.
+
+    A reflectance at or below 0 is not a measurement. The atmospheric correction
+    leaves dark pixels, water most of all, slightly below 0, and their NDVI
+    would leave [-1, 1]: on a real 2048 px window it ran from -33 to 47. With
+    both bands above 0 the result stays strictly inside (-1, 1), and the sum is
+    never 0.
+    """
     red = np.asarray(red, dtype=np.float32)
     nir = np.asarray(nir, dtype=np.float32)
-    total = nir + red
-    # A zero sum gives 0/0 or x/0; NaN marks them both, so the warnings add nothing.
+    measured = (red > 0) & (nir > 0)  # False where an input is NaN, too
+    # The pixels that are not measured may divide by 0; they become NaN anyway.
     with np.errstate(divide="ignore", invalid="ignore"):
-        result = (nir - red) / total
-    result[total == 0] = np.nan
+        result = (nir - red) / (nir + red)
+    result[~measured] = np.nan
     return result
 
 
@@ -122,6 +127,12 @@ def window_grid(width: int, height: int, window: int) -> list[Window]:
         for row_off in range(0, height, window)
         for col_off in range(0, width, window)
     ]
+
+
+def tile_uri(out_prefix: str, scene_id: str, window: Window) -> str:
+    """Where the NDVI tile of one window goes: <out_prefix>/<scene_id>_<row_off>_<col_off>.tif."""
+    col_off, row_off = window[0], window[1]
+    return storage.join(out_prefix, f"{scene_id}_{row_off}_{col_off}.tif")
 
 
 def process_window(entry: dict, window: Window, out_prefix: str) -> dict:
@@ -154,8 +165,7 @@ def process_window(entry: dict, window: Window, out_prefix: str) -> dict:
         valid = values[~np.isnan(values)]
 
     with timed(timings, "t_write_s"):
-        name = f"{entry['scene_id']}_{row_off}_{col_off}.tif"
-        _write_tile(storage.join(out_prefix, name), values, transform, crs)
+        _write_tile(tile_uri(out_prefix, entry["scene_id"], window), values, transform, crs)
 
     return {
         "scene_id": entry["scene_id"],

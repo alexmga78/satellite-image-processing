@@ -5,13 +5,15 @@ The tests that take the `spark` fixture are skipped on machines without Java.
 
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from pipeline.common import contracts, storage
-from pipeline.ndvi import aggregate, job, process
+from pipeline.ndvi import aggregate, job, preview, process
 from tests.fixtures import make_fixture as fx
 
 
@@ -71,6 +73,21 @@ def test_ndvi_formula_and_zero_denominator():
     assert result[0] == pytest.approx(0.8)
     assert result[1] == pytest.approx(1 / 11)
     assert math.isnan(result[2]) and math.isnan(result[3])
+
+
+def test_ndvi_needs_both_reflectances_above_zero():
+    # After the offset, dark pixels such as water can come out just below 0, and their
+    # NDVI leaves [-1, 1] (up to 47 on a real window): the first pixel here would give 1.04.
+    red = np.array([-0.0062, 0.02, 0.0, 0.0001], dtype=np.float32)
+    nir = np.array([0.3, -0.001, 0.3, 0.0001], dtype=np.float32)
+    result = process.ndvi(red, nir)
+    assert np.isnan(result[:3]).all()
+    assert result[3] == pytest.approx(0.0)
+
+    rng = np.random.default_rng(0)
+    values = process.ndvi(rng.uniform(-0.05, 1, 10_000), rng.uniform(-0.05, 1, 10_000))
+    measured = values[~np.isnan(values)]
+    assert measured.size and (np.abs(measured) < 1).all()
 
 
 @pytest.mark.parametrize(("window", "tasks"), [(4096, 9), (2048, 36), (1024, 121), (512, 484)])
@@ -311,3 +328,41 @@ def test_job_runs_one_spark_task_per_window(spark, fixture_root, tmp_path):
         for stage in tracker.getJobInfo(job_id).stageIds
     ]
     assert record["n_tasks"] in [stage.numCompletedTasks for stage in stages if stage]
+
+
+def test_scene_preview_puts_the_tiles_back_together(manifest, tmp_path):
+    entry, out = manifest[0], tmp_path.as_posix()
+    for window in process.window_grid(fx.SIZE, fx.SIZE, 128):
+        process.process_window(entry, window, out)
+    expected = fx.expected_stats(fx.SCENES[0])
+
+    full, step = preview.scene_preview(entry, out, 128, max_size=fx.SIZE)
+    assert (step, full.shape) == (1, (fx.SIZE, fx.SIZE))
+    assert int((~np.isnan(full)).sum()) == expected["n_valid"]
+    assert float(np.nanmean(full)) == pytest.approx(expected["ndvi_mean"], rel=1e-5)
+
+    small, step = preview.scene_preview(entry, out, 128, max_size=64)
+    assert (step, small.shape) == (4, (64, 64))
+    assert small[30, 10] == pytest.approx(0.8)  # vegetation on the left
+    assert small[30, 50] == pytest.approx(1 / 11)  # soil on the right
+    assert np.isnan(small[2, 60]) and np.isnan(small[62, 10])  # the cloud, the strip without data
+
+
+def test_footprint_comes_from_the_manifest_or_else_from_the_raster(manifest):
+    entry = manifest[0]  # the fixture keeps no catalogue footprint
+    ring = preview.footprint(entry)["coordinates"][0]
+    lons, lats = [point[0] for point in ring], [point[1] for point in ring]
+    assert 25 < min(lons) < max(lons) < 28 and 43 < min(lats) < max(lats) < 46  # southern Romania
+
+    kept = {"type": "Polygon", "coordinates": [[[26, 44], [27, 44], [27, 45], [26, 44]]]}
+    assert preview.footprint({**entry, "source": {"footprint": kept}}) == kept
+
+
+def test_the_demo_notebook_keeps_no_trace_of_the_computer_it_ran_on():
+    # Its outputs are kept, in a public repository. On a laptop, Spark's start-up warnings
+    # name the computer and its address, and Python's warnings show the home folder.
+    path = Path(__file__).resolve().parents[1] / "notebooks" / "02_pipeline_demo.ipynb"
+    cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+    outputs = json.dumps([cell.get("outputs", []) for cell in cells])
+    for trace in ("Your hostname", "/Users/", "/home/"):
+        assert trace not in outputs

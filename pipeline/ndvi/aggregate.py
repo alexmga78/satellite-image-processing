@@ -2,9 +2,6 @@
 
 Plan: docs/PLAN.md, section 6 (card C) and section 14, step 6. This is the
 stage that shuffles data between nodes, which the benchmarks want to see.
-
-tests/test_ndvi.py holds the acceptance test: make it pass, then delete its
-xfail mark.
 """
 
 from __future__ import annotations
