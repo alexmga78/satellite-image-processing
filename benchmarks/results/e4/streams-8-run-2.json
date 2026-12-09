@@ -1,0 +1,15 @@
+{
+  "experiment": "e4",
+  "tier": 4,
+  "run": 2,
+  "started": "2026-12-09T19:35:33Z",
+  "sink": "bucket",
+  "files": 16,
+  "copied": 16,
+  "skipped": 0,
+  "bytes": 1001121290,
+  "seconds": 9.903,
+  "streams": 8,
+  "retries": 0,
+  "mb_per_s": 101.1
+}
