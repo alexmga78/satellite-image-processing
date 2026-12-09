@@ -219,10 +219,9 @@ Done when the demo fits in 5 minutes twice in a row.
 
 **Sprint 1: build.** Needs day 0 only; it uses sample records and no cluster.
 
-- [ ] `run_experiments.py`: reads an experiment file, submits each run with `make submit`, waits, and checks the run record. It skips runs that already have a record, and `--dry-run` lists the plan.
-- [ ] Experiment files for E1, E2 and E3 (section 7).
-- [ ] Notebook 03: speedup, efficiency, throughput and cost, built on sample records from a small generator script.
-- [ ] Essay, since this sprint has time to spare.
+- [x] `run_experiments.py`: reads an experiment file, submits each run with `make submit`, waits, and checks the run record. It skips runs that already have a record, and `--dry-run` lists the plan.
+- [x] Experiment files for E1, E2 and E3 (section 7).
+- [x] Notebook 03: speedup, efficiency, throughput and cost, built on sample records from a small generator script.
 
 Done when the dry run lists the planned runs and notebook 03 renders from the sample records.
 
@@ -231,6 +230,7 @@ Done when the dry run lists the planned runs and notebook 03 renders from the sa
 - [ ] Gate run: the 1-scene tier end to end through the harness.
 - [ ] Run E1, E2 and E3, and commit the run records to `benchmarks/results/`.
 - [ ] Rerun notebook 03 on the real records, export the figures, and capture the Spark UI (task spread, shuffle).
+- [ ] Essay.
 - [ ] Abstract, Conclusions, the results figure for B, slides 7–9.
 
 Done when every planned run has a record with `status: ok`, the figures are in `report/figures/`, and the cluster is deleted.
