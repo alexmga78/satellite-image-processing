@@ -30,10 +30,15 @@ cluster:
 data:
   stac_url: https://stac.dataspace.copernicus.eu/v1
   collection: sentinel-2-l2a
-  tiles: [35TMK]                 # A adds the three neighbours
+  # 35TMK (Bucharest) and its west, south and east neighbours, all farmland.
+  # The first tile is the one tier 1 comes from.
+  tiles: [35TMK, 35TLK, 35TMJ, 35TNK]
   date_start: "2026-04-01"
   date_end: "2026-09-30"
   max_cloud_cover: 20            # percent
+  # Percent of the tile without data. A tile at the edge of a satellite pass is
+  # mostly empty, yet its cloud cover reads near 0; this drops those scenes.
+  max_nodata: 5
   scenes_per_tile: 16
   tiers: [1, 4, 16, 64]
   s3_endpoint: https://eodata.dataspace.copernicus.eu
