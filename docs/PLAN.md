@@ -177,12 +177,12 @@ Done when notebook 04 runs top to bottom and the Introduction and slides are in 
 
 **Sprint 1: build.** Needs day 0.
 
-- [ ] `make cluster-up`: 1 master and the configured workers, the Jupyter component with the Component Gateway, the `spark-vm` account, 50 GB boot disks, and rasterio installed on every node.
-- [ ] The same command sets `--delete-max-idle=30m` and `--delete-max-age=10h` (section 8).
-- [ ] `make cluster-down`, `make cluster-status`, `make submit` and `make doctor`.
+- [x] `make cluster-up`: 1 master and the configured workers, the Jupyter component with the Component Gateway, the `spark-vm` account, 50 GB boot disks, and rasterio installed on every node.
+- [x] The same command sets `--delete-max-idle=30m` and `--delete-max-age=10h` (section 8).
+- [x] `make cluster-down`, `make cluster-status`, `make submit` and `make doctor`.
 - [ ] Run the smoke job on the cluster and open JupyterLab through the gateway.
-- [ ] README: setup in ten lines, every make target, and what a quota error looks like.
-- [ ] `docs/COSTS.md`: one line per cluster session (who, how long).
+- [x] README: setup in ten lines, every make target, and what a quota error looks like.
+- [x] `docs/COSTS.md`: one line per cluster session (who, how long).
 
 Done when `make cluster-up`, one `make submit` and `make cluster-down` work from a clean clone, and the cluster is gone afterwards.
 
