@@ -199,12 +199,12 @@ Done when the PDF, the deck and the upload list of section 11 are complete.
 
 **Sprint 1: build.** Needs day 0 only. The last task also needs A's data and B's cluster scripts; if they are not ready, it moves to the gate.
 
-- [ ] `process.py`: one scene window in; reflectance with the offset, cloud mask and NDVI out. It writes one tile and returns a statistics row with its read, compute and write seconds.
-- [ ] `job.py`: turns a manifest into (scene, window) tasks and writes the run record of section 5.
-- [ ] `aggregate.py`: a per-tile time series from the statistics with Spark DataFrames; monthly maximum-NDVI composites only if the day allows.
-- [ ] Test: the Spark result on the fixture equals a plain numpy reference.
-- [ ] Notebook 02, the live-demo notebook: search, run 2–4 scenes, show the map.
-- [ ] One real run of the 1-scene tier on the cluster with `make submit`.
+- [x] `process.py`: one scene window in; reflectance with the offset, cloud mask and NDVI out. It writes one tile and returns a statistics row with its read, compute and write seconds.
+- [x] `job.py`: turns a manifest into (scene, window) tasks and writes the run record of section 5.
+- [x] `aggregate.py`: a per-tile time series from the statistics with Spark DataFrames; monthly maximum-NDVI composites only if the day allows.
+- [x] Test: the Spark result on the fixture equals a plain numpy reference.
+- [x] Notebook 02, the live-demo notebook: search, run 2–4 scenes, show the map.
+- [x] One real run of the 1-scene tier on the cluster with `make submit`.
 
 Done when `make test` and `make smoke` pass and one real run writes a valid run record.
 
@@ -227,7 +227,7 @@ Done when the dry run lists the planned runs and notebook 03 renders from the sa
 
 **Sprint 2: benchmark day.** Needs A's four tiers, B's cluster scripts and C's job on `main`.
 
-- [ ] Gate run: the 1-scene tier end to end through the harness.
+- [x] Gate run: the 1-scene tier end to end through the harness.
 - [ ] Run E1, E2 and E3, and commit the run records to `benchmarks/results/`.
 - [ ] Rerun notebook 03 on the real records, export the figures, and capture the Spark UI (task spread, shuffle).
 - [ ] Essay.

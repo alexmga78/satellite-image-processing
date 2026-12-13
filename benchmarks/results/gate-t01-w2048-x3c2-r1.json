@@ -1,0 +1,21 @@
+{
+  "run_id": "gate-t01-w2048-x3c2-r1",
+  "git_commit": "d07c369",
+  "manifest": "gs://ibd-sentinel2-ndvi/manifests/tier_01.json",
+  "n_scenes": 1,
+  "input_bytes": 259414534,
+  "workers": 3,
+  "executors": 3,
+  "executor_cores": 2,
+  "window": 2048,
+  "n_tasks": 36,
+  "machine_type": "e2-standard-2",
+  "region": "europe-west1",
+  "image_version": "2.3.39-debian12",
+  "t_total_s": 87.36820970000002,
+  "t_read_s": 101.43498088400003,
+  "t_compute_s": 4.642175208000083,
+  "t_write_s": 36.80578733900006,
+  "t_aggregate_s": 10.03293048300003,
+  "status": "ok"
+}
