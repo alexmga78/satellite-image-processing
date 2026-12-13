@@ -1,0 +1,9 @@
+# Gate run: the 1-scene tier end to end through the harness.   (docs/PLAN.md, section 6, cards C and D)
+#
+# One scene, 2048 px windows, 3 executors of 2 cores: the baseline layout on the
+# smallest tier. It is the first run with the staged data, the cluster, the job
+# and the harness together. Its record also gives `make bench DRY_RUN=1` a time
+# to estimate the other experiments from.
+# 1 configuration x 1 repeat = 1 run.
+
+- {tier: 1, window: 2048, executors: 3, executor_cores: 2, repeats: 1}
